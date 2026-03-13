@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ludo 6 Online</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { background: #1a1a2e; color: white; font-family: sans-serif; text-align: center; margin: 0; touch-action: manipulation; }
+        #setup { padding: 20px; background: #16213e; position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; justify-content: center; }
+        .color-btn { padding: 15px; margin: 5px; border: none; cursor: pointer; font-weight: bold; border-radius: 10px; color: white; }
+        #board { position: relative; width: 95vw; height: 95vw; max-width: 500px; max-height: 500px; background: #ddd; margin: 10px auto; border: 4px solid #333; display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr); }
+        .base { grid-column: span 6; grid-row: span 6; border: 2px solid #000; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; }
+        .red-b { grid-area: 1/1/7/7; background: #ff4d4d; }
+        .blue-b { grid-area: 1/10/7/16; background: #4d94ff; }
+        .green-b { grid-area: 10/10/16/16; background: #4dff88; }
+        .yellow-b { grid-area: 10/1/16/7; background: #ffff4d; }
+        .token { width: 80%; height: 80%; border-radius: 50%; border: 2px solid black; margin: auto; }
+        #ui { background: #16213e; padding: 15px; position: fixed; bottom: 0; width: 100%; border-top: 2px solid #00d2ff; }
+        button#roll-btn { padding: 10px 30px; font-size: 18px; background: #00d2ff; border: none; border-radius: 20px; font-weight: bold; }
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; }
+    </style>
+</head>
+<body>
+    <div id="setup">
+        <h2>Scegli il tuo Colore:</h2>
+        <button class="color-btn" style="background:red" onclick="selectColor('Rosso')">ROSSO</button>
+        <button class="color-btn" style="background:blue" onclick="selectColor('Blu')">BLU</button>
+        <button class="color-btn" style="background:green" onclick="selectColor('Verde')">VERDE</button>
+        <button class="color-btn" style="background:yellow" onclick="selectColor('Giallo')">GIALLO</button>
+        <button class="color-btn" style="background:orange" onclick="selectColor('orange')">ARANCIONE</button>
+        <button class="color-btn" style="background:purple" onclick="selectColor('purple')">VIOLA</button>
+    </div>
+    <div id="win-screen" class="overlay"></div>
+    <div id="board">
+        <div class="base red-b" id="base-Rosso"></div>
+        <div class="base blue-b" id="base-Blu"></div>
+        <div class="base green-b" id="base-Verde"></div>
+        <div class="base yellow-b" id="base-Giallo"></div>
+    </div>
+    <div id="ui">
+        <p id="turn-display">Tocca a: Rosso</p>
+        <button id="roll-btn" onclick="lancia()" disabled>LANCIA DADO</button>
+        <h2 id="dice-val">?</h2>
+    </div>
+    <script>
+        const socket = io();
+        let mioColore = "";
+        let turnoDi = "Rosso";
+        function selectColor(c) {
+            mioColore = c;
+            document.getElementById('setup').style.display = 'none';
+            creaPedine();
+        }
+        function creaPedine() {
+            ["Rosso","Blu","Verde","Giallo"].forEach(col => {
+                const base = document.getElementById('base-'+col);
+                for(let i=0; i<4; i++) {
+                    const t = document.createElement('div');
+                    t.className = 'token';
+                    t.style.background = col === "Rosso" ? "red" : col === "Blu" ? "blue" : col === "Verde" ? "green" : "yellow";
+                    base.appendChild(t);
+                }
+            });
+        }
+        function lancia() { socket.emit('rollDice', { player: mioColore }); }
+        socket.on('nextTurn', (data) => {
+            turnoDi = data.nextPlayer;
+            document.getElementById('turn-display').innerText = "Tocca a: " + turnoDi;
+            document.getElementById('roll-btn').disabled = (mioColore !== turnoDi);
+        });
+        socket.on('diceResult', (data) => {
+            document.getElementById('dice-val').innerText = data.value;
+        });
+        socket.on('gameOver', (data) => {
+            const s = document.getElementById('win-screen');
+            s.style.display = 'flex';
+            s.innerHTML = data.winner === mioColore ? "<h1>YOU WON!</h1>" : `<h1>YOU LOOSE</h1><h3>${data.winner} WON</h3>`;
+        });
+    </script>
+</body>
+</html>

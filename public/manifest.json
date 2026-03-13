@@ -1,0 +1,9 @@
+{
+  "name": "Ludo 6 Online",
+  "short_name": "Ludo6",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#00d2ff",
+  "icons":
+}
